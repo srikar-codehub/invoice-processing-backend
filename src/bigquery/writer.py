@@ -1,7 +1,7 @@
 from google.cloud import bigquery
-from datetime import datetime
 from typing import Dict, Any
-
+from datetime import datetime, timezone
+import json
 
 def insert_invoice_row(
     project_id: str,
@@ -10,19 +10,16 @@ def insert_invoice_row(
     normalized_invoice: Dict[str, Any],
     docai_entities: list
 ):
-    """
-    Inserts one normalized invoice row into BigQuery.
-    """
-
     client = bigquery.Client(project=project_id)
     table_id = f"{project_id}.{dataset}.{table}"
 
     row = {
         **normalized_invoice,
-        "docai_entities": docai_entities,
+        "docai_entities": json.dumps(
+            docai_entities, ensure_ascii=False
+        ),
         "raw_invoice_gcs_uri": None,
-        "processed_invoice_gcs_uri": None,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(timezone.utc).isoformat()
     }
 
     errors = client.insert_rows_json(

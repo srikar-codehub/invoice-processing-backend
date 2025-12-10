@@ -7,8 +7,8 @@ from dotenv import load_dotenv
 from google.cloud import aiplatform
 from vertexai.generative_models import GenerativeModel
 
-from document_ai import process_invoice
-from bigquery import insert_invoice_row
+from src.document_ai import process_invoice
+from src.bigquery import insert_invoice_row
 
 
 # -------------------------------------------------
