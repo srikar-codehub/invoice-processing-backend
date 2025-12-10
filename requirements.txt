@@ -1,0 +1,11 @@
+# --- Core GCP SDKs ---
+google-cloud-documentai==2.26.0
+google-cloud-bigquery==3.25.0
+google-cloud-aiplatform==1.49.0
+
+# --- Auth & utils ---
+google-auth==2.29.0
+python-dotenv==1.0.1
+
+# --- Required by Vertex / DocAI ---
+protobuf>=4.25.3
