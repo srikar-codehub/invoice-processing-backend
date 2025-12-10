@@ -41,3 +41,6 @@ htmlcov/
 
 # OS
 Thumbs.db
+
+# Temporary uploads
+data/temp_uploads/

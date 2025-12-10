@@ -6,7 +6,7 @@ from typing import Dict, Any
 import google.auth
 from google.cloud import documentai
 
-from document_ai.utils import file_to_base64, get_mime_type
+from src.core.document_ai.utils import file_to_base64, get_mime_type
 
 
 def _load_config() -> Dict[str, str]:
@@ -14,7 +14,6 @@ def _load_config() -> Dict[str, str]:
         "PROJECT_ID",
         "DOCAI_LOCATION",
         "DOCAI_PROCESSOR_ID",
-        "SERVICE_ACCOUNT_CREDENTIALS",
     ]
 
     config = {}
@@ -23,6 +22,9 @@ def _load_config() -> Dict[str, str]:
         if not value:
             raise EnvironmentError(f"Missing required env var: {var}")
         config[var] = value
+
+    # SERVICE_ACCOUNT_CREDENTIALS is optional (for local dev only)
+    config["SERVICE_ACCOUNT_CREDENTIALS"] = os.getenv("SERVICE_ACCOUNT_CREDENTIALS")
 
     return config
 
@@ -37,13 +39,17 @@ def process_invoice(file_path: Path) -> Dict[str, Any]:
     base64_content = file_to_base64(file_path)
     mime_type = get_mime_type(file_path)
 
-    credentials, _ = google.auth.load_credentials_from_file(
-        config["SERVICE_ACCOUNT_CREDENTIALS"]
-    )
-
-    client = documentai.DocumentProcessorServiceClient(
-        credentials=credentials
-    )
+    # Use service account file if provided (local dev), otherwise use default credentials (Cloud Run)
+    if config.get("SERVICE_ACCOUNT_CREDENTIALS"):
+        credentials, _ = google.auth.load_credentials_from_file(
+            config["SERVICE_ACCOUNT_CREDENTIALS"]
+        )
+        client = documentai.DocumentProcessorServiceClient(
+            credentials=credentials
+        )
+    else:
+        # Use default credentials (Cloud Run service account)
+        client = documentai.DocumentProcessorServiceClient()
 
     processor_name = client.processor_path(
         config["PROJECT_ID"],

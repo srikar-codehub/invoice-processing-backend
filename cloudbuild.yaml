@@ -1,0 +1,58 @@
+# Cloud Build configuration for automatic deployment to Cloud Run
+steps:
+  # Step 1: Build the Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/process-invoice:$COMMIT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/process-invoice:latest'
+      - '.'
+
+  # Step 2: Push the Docker image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/process-invoice:$COMMIT_SHA'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/process-invoice:latest'
+
+  # Step 3: Deploy to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'process-invoice'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/process-invoice:$COMMIT_SHA'
+      - '--region'
+      - 'us-central1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--service-account'
+      - 'vertex-elearn@elearn-project-480108.iam.gserviceaccount.com'
+      - '--set-env-vars'
+      - 'PROJECT_ID=elearn-project-480108,LOCATION=us-central1,DOCAI_LOCATION=us,DOCAI_PROCESSOR_ID=2ece18207abd9337,BQ_DATASET=invoices_dataset,BQ_TABLE=invoices_data'
+      - '--memory'
+      - '2Gi'
+      - '--timeout'
+      - '300'
+
+# Build timeout
+timeout: '1600s'
+
+# Images to be pushed to Container Registry
+images:
+  - 'gcr.io/$PROJECT_ID/process-invoice:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/process-invoice:latest'
+
+# Substitutions (optional - for flexibility)
+substitutions:
+  _SERVICE_NAME: process-invoice
+  _REGION: us-central1
